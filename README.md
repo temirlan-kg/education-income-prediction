@@ -1,12 +1,12 @@
-# Vorhersage des Einkommens auf Basis von Bildungsmerkmalen (Predicting Income from Educational Characteristics) – NEPScomp
+# Predicting Income from Educational Characteristics – NEPScomp
 
 Data project in the Social Data Science & Communication program, TH Nürnberg Georg Simon Ohm
 
 | | |
 |---|---|
 | Student | Temirlan Anarkulov |
-| Supervision | Prof. Julia Plaß (TH Nürnberg), content advisor Michael Bergrab (LIfBi) |
-| Period | October 2026 to January 2027 |
+| Supervision | Prof. Julia Plaß (TH Nürnberg)
+| Period | October 2026 to January 2027 
 
 ## Research Question
 
