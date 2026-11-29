@@ -1,11 +1,6 @@
-# ============================================================
-# 04_evaluation.py – Modelle vergleichen & interpretieren
-#   1. Modellvergleich als Grafik (RMSE, R²)
-#   2. Lasso: Welche Variablen bleiben übrig? Wie groß ist ihr Effekt (%)?
-#   3. Variable Importance: Welche Variable ist am wichtigsten?
-#   4. Vorhersage vs. Wirklichkeit für das beste Modell
-# >>> KI-generiert (Claude), von mir ausgeführt und nachvollzogen
-# ============================================================
+# 04_evaluation.py – compare and interpret the models
+# Goal: model comparison, Lasso effects, variable importance, predicted vs. actual
+
 
 from pathlib import Path
 import numpy as np
@@ -15,10 +10,10 @@ import seaborn as sns
 import joblib
 from sklearn.inspection import permutation_importance
 
-# --- Abschnitt 1: Pfade & Laden -----------------------------
+# --- Section 1: Paths and loading
 try:
     START = Path(__file__).resolve().parent
-except NameError:
+except NameError:                 # no __file__ in interactive console
     START = Path.cwd()
 ROOT = next((p for p in [START, *START.parents] if (p / "data").is_dir()), None)
 if ROOT is None:
@@ -34,7 +29,7 @@ X_test, y_test = gespeichert["X_test"], gespeichert["y_test"]
 vergleich = pd.read_csv(TABELLEN / "05_modellvergleich.csv", sep=";")
 
 
-# --- Abschnitt 2: Modellvergleich als Grafik -----------------
+# --- Section 2: Model comparison plot
 fig, ax = plt.subplots(1, 2, figsize=(11, 4))
 sns.barplot(data=vergleich, y="Modell", x="Test RMSE (€)", ax=ax[0], color="steelblue")
 ax[0].set(title="Fehler auf Testdaten (kleiner = besser)", ylabel="")
@@ -45,16 +40,14 @@ plt.savefig(FIGURES / "05_modellvergleich.png")
 plt.close()
 
 
-# --- Abschnitt 3: Lasso-Koeffizienten ------------------------
-# Das Modell lernt log(Einkommen). Ein Koeffizient b heißt dann ungefähr:
-# "+1 Einheit -> Einkommen ändert sich um (exp(b) - 1) * 100 %".
-# Bei den Abschluss-Spalten ist die Einheit "ja statt Haupt-/Realschule".
+# --- Section 3: Lasso coefficients
+# Target is log(income): coefficient b means about (exp(b) - 1) * 100 % change per unit.
+# For degree columns the unit is "this degree instead of Haupt-/Realschule".
 lasso_pipe = modelle["Lasso"].regressor_
 namen = lasso_pipe.named_steps["vorverarbeitung"].get_feature_names_out()
 koef = lasso_pipe.named_steps["modell"].coef_
 
-# Zahlen-Spalten wurden skaliert -> Koeffizient gilt pro Standardabweichung.
-# Zurückrechnen auf die ORIGINAL-Einheit (z. B. pro Notenstufe, pro Jahr, Frau statt Mann):
+# Numeric columns were scaled -> convert back to original units (per grade step, per year, ...)
 skalierer = (lasso_pipe.named_steps["vorverarbeitung"]
              .named_transformers_["num"].named_steps["skalieren"])
 koef = koef.copy()
@@ -74,9 +67,8 @@ print("alpha (gewählt):", round(lasso_pipe.named_steps["modell"].alpha_, 5))
 lasso_tab.to_csv(TABELLEN / "06_lasso_koeffizienten.csv", sep=";", index=False)
 
 
-# --- Abschnitt 4: Variable Importance (Permutation) ----------
-# Idee: Man mischt EINE Spalte zufällig durch. Wird die Vorhersage dadurch viel
-# schlechter, war die Spalte wichtig. Funktioniert für jedes Modell gleich.
+# --- Section 4: Permutation importance
+# Shuffle one column at a time: the bigger the drop in R², the more important the variable
 wichtigkeit = []
 for name in ["Lineare Regression", "Random Forest", "Gradient Boosting"]:
     pi = permutation_importance(modelle[name], X_test, y_test, n_repeats=10,
@@ -102,13 +94,12 @@ plt.savefig(FIGURES / "06_variable_importance.png")
 plt.close()
 
 
-# --- Abschnitt 5: Vorhersage vs. Wirklichkeit (bestes Modell) -
+# --- Section 5: Predicted vs. actual (best model)
 bestes = vergleich.loc[vergleich["Test RMSE (€)"].idxmin(), "Modell"]
 print("\nBestes Modell (kleinster Test-RMSE):", bestes)
 pred = modelle[bestes].predict(X_test)
 
-# Keine Einzelpunkte (Datenschutz) -> Personen in 10 gleich große Gruppen nach
-# Vorhersage einteilen und pro Gruppe Mittelwert von Vorhersage & Wirklichkeit zeigen
+# No single points (data privacy): 10 equal-sized groups by prediction, group means
 kal = pd.DataFrame({"vorhersage": pred, "wirklich": y_test.values})
 kal["gruppe"] = pd.qcut(kal["vorhersage"], 10, labels=False)
 kal = kal.groupby("gruppe")[["vorhersage", "wirklich"]].mean()
@@ -126,4 +117,3 @@ plt.savefig(FIGURES / "07_vorhersage_vs_wirklichkeit.png")
 plt.close()
 
 print("\nFertig. Neue Abbildungen 05–07 in figures/, Tabellen 06–07 in tables/")
-# <<< Ende KI
