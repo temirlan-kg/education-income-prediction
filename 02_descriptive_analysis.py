@@ -1,12 +1,6 @@
-# ============================================================
-# 02_descriptive_analysis.py – Deskriptive Analyse
-#   1. Stichprobe festlegen (Ausreißer, Vollzeit)
-#   2. Verteilung des Einkommens (Median, Quartile, Histogramm)
-#   3. Einkommen nach Abschluss (Boxplot + Eta-Quadrat)
-#   4. Abschlussnote und Einkommen (Spearman)
-#   5. Einkommen nach Geschlecht und Akademikerfamilie (Gruppenmittel)
-# >>> KI-generiert (Claude), von mir ausgeführt und nachvollzogen
-# ============================================================
+# 02_descriptive_analysis.py – descriptive analysis
+# Goal: define the sample and describe income by degree, grade, gender and family background
+
 
 from pathlib import Path
 import numpy as np
@@ -15,17 +9,17 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy.stats import spearmanr
 
-# --- Abschnitt 1: Pfade -------------------------------------
+# --- Section 1: Paths
 try:
     START = Path(__file__).resolve().parent
-except NameError:
+except NameError:                 # no __file__ in interactive console
     START = Path.cwd()
 ROOT = next((p for p in [START, *START.parents] if (p / "data").is_dir()), None)
 if ROOT is None:
     raise FileNotFoundError(f"Kein Ordner 'data' gefunden (gesucht ab {START})")
-OUTPUT = ROOT / "output"          # lokal, Personendaten (in .gitignore)
-FIGURES = ROOT / "figures"        # Abbildungen -> dürfen ins Repo (nur Zusammenfassungen)
-TABELLEN = ROOT / "tables"      # Tabellen -> dürfen ins Repo (nur Zusammenfassungen)
+OUTPUT = ROOT / "output"          # individual data, local only (.gitignore)
+FIGURES = ROOT / "figures"        # aggregated results only -> can go to repo
+TABELLEN = ROOT / "tables"        # aggregated results only -> can go to repo
 FIGURES.mkdir(exist_ok=True)
 TABELLEN.mkdir(exist_ok=True)
 
@@ -33,13 +27,13 @@ sns.set_theme(style="whitegrid")
 plt.rcParams["figure.dpi"] = 120
 
 
-# --- Abschnitt 2: Entscheidungen (hier zentral änderbar) ----
-EINKOMMEN_MIN = 300      # darunter: kaum realistisch für einen Hauptjob
-EINKOMMEN_MAX = 15000    # darüber: extreme Ausreißer
-NUR_VOLLZEIT = True      # True = nur Personen mit >= 35 Wochenstunden
+# --- Section 2: Sample settings
+EINKOMMEN_MIN = 300      # below: unrealistic for a main job
+EINKOMMEN_MAX = 15000    # above: extreme outliers
+NUR_VOLLZEIT = True      # True = only >= 35 hours per week
 
 
-# --- Abschnitt 3: Daten laden & Stichprobe festlegen --------
+# --- Section 3: Load data and define sample
 df = pd.read_pickle(OUTPUT / "analyse_datensatz.pkl")
 print("Start:", len(df))
 
@@ -53,16 +47,16 @@ if NUR_VOLLZEIT:
 df = df.dropna(subset=["abschluss"])
 print("mit gültigem Abschluss:", len(df))
 
-# Lesbare Labels für Grafiken
+# Readable labels for plots
 df["geschlecht_txt"] = df["geschlecht"].map({1: "männlich", 2: "weiblich"})
 df["akademiker_txt"] = df["akademiker_eltern"].map({0: "nein", 1: "ja"})
 df["log_einkommen"] = np.log(df["einkommen"])
 
-# finale Stichprobe für die Modelle speichern
+# Save final sample for the models
 df.to_pickle(OUTPUT / "analyse_final.pkl")
 
 
-# --- Abschnitt 4: Verteilung des Einkommens -----------------
+# --- Section 4: Income distribution
 verteilung = df["einkommen"].describe(percentiles=[0.25, 0.5, 0.75]).round(0)
 print("\nVerteilung Nettoeinkommen:\n", verteilung)
 print("Schiefe:", round(df["einkommen"].skew(), 2), "(> 0 = rechtsschief)")
@@ -80,7 +74,7 @@ plt.savefig(FIGURES / "01_histogramm_einkommen.png")
 plt.close()
 
 
-# --- Abschnitt 5: Einkommen nach Abschluss + Eta-Quadrat -----
+# --- Section 5: Income by degree + eta squared
 nach_abschluss = (df.groupby("abschluss")["einkommen"]
                     .agg(n="count", median="median", mittelwert="mean",
                          q25=lambda s: s.quantile(0.25), q75=lambda s: s.quantile(0.75))
@@ -90,7 +84,7 @@ nach_abschluss.to_csv(TABELLEN / "02_einkommen_nach_abschluss.csv", sep=";")
 
 
 def eta_quadrat(daten, gruppe, wert):
-    """Anteil der Varianz von 'wert', der durch 'gruppe' erklärt wird."""
+    """Share of variance in 'wert' explained by 'gruppe'."""
     gesamtmittel = daten[wert].mean()
     ss_gesamt = ((daten[wert] - gesamtmittel) ** 2).sum()
     gruppen = daten.groupby(gruppe)[wert]
@@ -103,7 +97,7 @@ print(f"Eta² (Abschluss -> Einkommen): {eta2:.3f}")
 
 plt.figure(figsize=(10, 5))
 sns.boxplot(data=df, x="abschluss", y="einkommen", showfliers=False,
-            order=sorted(df["abschluss"].unique()))   # Reihenfolge 1 bis 7
+            order=sorted(df["abschluss"].unique()))   # order 1 to 7
 plt.xticks(rotation=30, ha="right")
 plt.title(f"Nettoeinkommen nach höchstem Abschluss (η² = {eta2:.3f})")
 plt.xlabel("")
@@ -113,13 +107,13 @@ plt.savefig(FIGURES / "02_boxplot_abschluss.png")
 plt.close()
 
 
-# --- Abschnitt 6: Abschlussnote & Einkommen (Spearman) ------
+# --- Section 6: Final grade and income (Spearman)
 mit_note = df.dropna(subset=["abschlussnote"])
 rho, p = spearmanr(mit_note["abschlussnote"], mit_note["einkommen"])
 print(f"\nSpearman (Note -> Einkommen): rho = {rho:.3f}, p = {p:.4f}, n = {len(mit_note)}")
 print("(Achtung: 1 = beste Note -> negatives rho heißt: bessere Note, mehr Einkommen)")
 
-# Grafik mit Gruppenmedianen (keine Einzelpunkte -> Datenschutz)
+# Plot group medians only, no single points (data privacy)
 mit_note = mit_note.assign(note_gerundet=mit_note["abschlussnote"].round(0).clip(1, 4))
 note_tab = mit_note.groupby("note_gerundet")["einkommen"].agg(n="count", median="median").round(0)
 print(note_tab)
@@ -135,7 +129,7 @@ plt.savefig(FIGURES / "03_boxplot_note.png")
 plt.close()
 
 
-# --- Abschnitt 7: Gruppenmittel Geschlecht & Herkunft -------
+# --- Section 7: Group means by gender and family background
 for spalte, name in [("geschlecht_txt", "geschlecht"), ("akademiker_txt", "akademikerfamilie")]:
     tab = (df.groupby(spalte)["einkommen"]
              .agg(n="count", mittelwert="mean", median="median")
@@ -154,4 +148,3 @@ plt.savefig(FIGURES / "04_gruppenmittel.png")
 plt.close()
 
 print("\nFertig. Abbildungen in figures/, Tabellen in tables/")
-# <<< Ende KI
