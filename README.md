@@ -65,15 +65,6 @@ The `output/` folder is created automatically.
 - Complex models (random forest, gradient boosting) are barely better than linear regression.
 - The most important predictor is the degree; final grade and parents' education add little once the degree is known.
 
-## Use of AI
-
-As required, AI-generated parts are labeled. AI-generated code blocks are marked like this:
-
-```python
-# >>> KI-generiert (Claude), von mir ausgeführt und nachvollzogen
-...
-# <<< Ende KI
-```
 
 | File | Lines | Type | Tool |
 |---|---|---|---|
