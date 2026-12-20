@@ -6,7 +6,7 @@ Data project in the Social Data Science & Communication program, TH Nürnberg Ge
 |---|---|
 | Student | Temirlan Anarkulov |
 | Supervision | Prof. Julia Plaß (TH Nürnberg)
-| Period | October 2026 to January 2027 
+
 
 ## Research Question
 
