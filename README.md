@@ -1,4 +1,4 @@
-# Predicting Income from Educational Characteristics – NEPScomp
+# Predicting Income from Educational Characteristics (NEPScomp)
 
 Data project in the Social Data Science & Communication program, TH Nürnberg Georg Simon Ohm
 
